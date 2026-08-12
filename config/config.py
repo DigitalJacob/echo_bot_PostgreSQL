@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from environs import Env
 
+
 logger = logging.getLogger(__name__)
 
 
@@ -32,6 +33,20 @@ class RedisSettings:
 
 
 @dataclass
+class ProxySettings:
+    type: str
+    login: str
+    password: str
+    ip: str
+    port: str
+
+    @property
+    def url(self) -> str:
+        auth = f"{self.login}:{self.password}@" if self.login and self.password else ""
+        return f"{self.type}://{auth}{self.ip}:{self.port}"
+
+
+@dataclass
 class LogSettings:
     level: str
     format: str
@@ -43,6 +58,7 @@ class Config:
     db: DatabaseSettings
     redis: RedisSettings
     log: LogSettings
+    proxy: ProxySettings | None
 
 
 def load_config(path: str | None = None) -> Config:
@@ -67,6 +83,18 @@ def load_config(path: str | None = None) -> Config:
         admin_ids = [int(x) for x in raw_ids]
     except ValueError as e:
         raise ValueError(f"ADMIN_IDS must be integers, got: {raw_ids}") from e
+
+    proxy_ip = env.str("PROXY_IP", default='').strip()
+
+    proxy = None
+    if proxy_ip:
+        proxy = ProxySettings(
+            type=env.str("PROXY_TYPE", default='http'),
+            ip=proxy_ip,
+            port=env.str("PROXY_PORT"),
+            login=env.str("PROXY_LOGIN", default=''),
+            password=env.str("PROXY_PASSWORD", default=''),
+        )
 
     db = DatabaseSettings(
         name=env("POSTGRES_DB"),
@@ -96,4 +124,5 @@ def load_config(path: str | None = None) -> Config:
         db=db,
         redis=redis,
         log=logg_settings,
+        proxy=proxy,
     )

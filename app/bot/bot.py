@@ -5,6 +5,8 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.fsm.storage.redis import RedisStorage
+from aiogram.client.session.aiohttp import AiohttpSession
+
 from app.bot.handlers.admin import admin_router
 from app.bot.handlers.others import others_router
 from app.bot.handlers.settings import settings_router
@@ -36,10 +38,17 @@ async def main(config: Config) -> None:
         )
     )
 
+    # Попытка получить прокси (если указаны в .env)
+    session: AiohttpSession | None = None
+    if config.proxy:
+        session = AiohttpSession(proxy=config.proxy.url)
+        logger.info("Proxy enabled: %s://%s:%s", config.proxy.type, config.proxy.ip, config.proxy.port)
+
     # Инициализируем бот и диспетчер
     bot = Bot(
         token=config.bot.token,
         default=DefaultBotProperties(parse_mode=ParseMode.HTML),
+        session=session,
     )
     dp = Dispatcher(storage=storage)
 
@@ -83,3 +92,6 @@ async def main(config: Config) -> None:
         # Закрываем пул соединений
         await db_pool.close()
         logger.info("Connection to Postgres closed")
+        if session:
+            await session.close()
+            logger.info("Proxy session closed")
