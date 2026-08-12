@@ -18,6 +18,7 @@ This project is a **Telegram Echo Bot** powered by `aiogram`, designed to demons
 - **Activity tracking**: Tracks user interactions per day in the `activity` table.
 - **Multilingual interface**: Allows users to set interface language (EN / RU).
 - **Role-based behavior**: Distinguishes between regular users and admins.
+- **Optional proxy**: HTTP/SOCKS proxy for Telegram API via `.env` (`PROXY_*`).
 
 ### Admin Features
 
@@ -33,6 +34,7 @@ This project is a **Telegram Echo Bot** powered by `aiogram`, designed to demons
 - **Redis** – FSM storage for aiogram.
 - **pgAdmin** – Visual database management for PostgreSQL.
 - **Docker** — Used to run infrastructure services like PostgreSQL, Redis, and pgAdmin.
+- **aiohttp / aiohttp-socks** — Optional proxy support for the bot session.
 
 ## Running the Bot
 
@@ -56,6 +58,20 @@ cp .env.example .env
 ```
 
 4. Fill in the file **.env** with real data (`BOT_TOKEN`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, etc.)
+
+### Optional: Proxy
+Proxy is disabled by default. To enable it, uncomment and fill these variables in `.env`:
+
+```env
+PROXY_TYPE=http
+PROXY_IP=your_proxy_ip
+PROXY_PORT=your_proxy_port
+PROXY_LOGIN=your_proxy_login
+PROXY_PASSWORD=your_proxy_password
+```
+
+Leave them commented (or omit `PROXY_IP`) to run without a proxy.
+Use `PROXY_TYPE=socks5` for SOCKS (requires `aiohttp-socks` from requirements.txt).
 
 5. Launch containers with Postgres, Redis, and pgAdmin with the command (You need docker and docker-compose installed on your local machine):
 
@@ -117,6 +133,7 @@ python3 main.py
 
 - User status is updated to `is_alive=false` if the bot is blocked.
 - All roles and bans are DB-driven; no hardcoded access.
+- Proxy is optional and controlled by `PROXY_IP` in .env.
 
 ## Feedback
 
